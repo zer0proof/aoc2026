@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::error::Error;
 use std::io;
 
@@ -39,8 +40,41 @@ fn get_distance(start: char, end: char) -> u64 {
         ('v', 'g') => 4,
         ('v', 'b') => 5,
         ('v', 'v') => 6,
-        _ => panic!("invalid input"),
+        _ => 0,
     }
+}
+
+fn craft_longest_string(input: &str) -> String {
+    let mut counts: HashMap<char, usize> = HashMap::new();
+    for c in input.chars() {
+        *counts.entry(c).or_insert(0) += 1;
+    }
+    
+    let mut alphabet = String::new();
+    for (&c, &_n) in &counts {
+        alphabet.push(c); 
+    }
+
+    let mut crafted = String::with_capacity(input.len());
+
+    let mut curr = alphabet.chars().next().unwrap();
+    let l = alphabet.len();
+    for _ in 0..l {
+        alphabet.retain(|c| c != curr);
+        let n = counts.get(&curr).unwrap();
+        for _ in 0..*n {
+            crafted.push(curr);
+        }
+        // Find the next char that will give the most steps
+        let mut max = 'x';
+        for c in alphabet.chars() {
+            if get_distance(curr, c) > get_distance(curr, max) {
+                max = c;
+            }
+        }
+        curr = max;
+    }
+    crafted
 }
 
 fn walk_roygbv(input: &str) -> u64 {
@@ -61,6 +95,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     // Star 1
     let steps = walk_roygbv(line);
     println!("Walked {} steps", steps);
+
+    // Star 2
+    let line = craft_longest_string(&line);
+    let steps = walk_roygbv(&line);
+    println!("Longest string walked {steps}");
 
     Ok(())
 }
